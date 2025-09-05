@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sky Jumper - Salta al Cielo</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(to bottom, #87CEEB 0%, #98D8E8 100%);
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #gameCanvas {
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F6FF 50%, #FFE5B4 100%);
+            display: block;
+            cursor: pointer;
+        }
+
+        #gameUI {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            font-size: 18px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            z-index: 10;
+            background: rgba(0,0,0,0.5);
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        #worldInfo {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: white;
+            font-size: 16px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            z-index: 10;
+            background: rgba(0,0,0,0.5);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        #mainMenu {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: white;
+            background: rgba(0,0,0,0.8);
+            padding: 30px;
+            border-radius: 15px;
+            font-size: 18px;
+            z-index: 20;
+            max-width: 90%;
+            max-height: 90%;
+            overflow-y: auto;
+        }
+
+        #instructions {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: white;
+            background: rgba(0,0,0,0.7);
+            padding: 30px;
+            border-radius: 15px;
+            font-size: 18px;
+            z-index: 20;
+            display: none;
+        }
+
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: white;
+            background: rgba(0,0,0,0.8);
+            padding: 40px;
+            border-radius: 15px;
+            font-size: 18px;
+            z-index: 20;
+            display: none;
+            max-width: 90%;
+            max-height: 90%;
+            overflow-y: auto;
+        }
+
+        .button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 8px;
+            transition: all 0.3s;
+        }
+
+        .button:hover {
+            background: #45a049;
+            transform: scale(1.05);
+        }
+
+        .button.secondary {
+            background: #2196F3;
+        }
+
+        .button.secondary:hover {
+            background: #1976D2;
+        }
+
+        .world-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .world-card {
+            background: rgba(255,255,255,0.1);
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 10px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .world-card:hover {
+            background: rgba(255,255,255,0.2);
+            border-color: #4CAF50;
+        }
+
+        .world-card.locked {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .world-card.selected {
+            border-color: #4CAF50;
+            background: rgba(76, 175, 80, 0.2);
+        }
+
+        .achievements-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin: 15px 0;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .achievement {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 5px;
+            padding: 8px;
+            font-size: 12px;
+        }
+
+        .achievement.completed {
+            background: rgba(76, 175, 80, 0.3);
+            border-color: #4CAF50;
+        }
+
+        .leaderboard {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .leaderboard-entry {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .daily-missions {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+
+        .mission {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .mission.completed {
+            opacity: 0.6;
+            text-decoration: line-through;
+        }
+
+        .tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            cursor: pointer;
+            border-radius: 5px 5px 0 0;
+            margin: 0 2px;
+        }
+
+        .tab.active {
+            background: rgba(255,255,255,0.4);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .notification {
+            position: absolute;
+            top: 100px;
+            right: 20px;
+            background: rgba(76, 175, 80, 0.9);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 15;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        #mobileControls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            #mobileControls {
+                display: block;
+            }
+            #instructions, #gameOver, #mainMenu {
+                font-size: 14px;
+                padding: 15px;
+            }
+            .world-selector {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="gameUI">
+            <div>Altura: <span id="score">0</span>m</div>
+            <div>Saltos: <span id="jumpCount">0</span></div>
+            <div>Mejor: <span id="highScore">0</span>m</div>
+        </div>
+
+        <div id="worldInfo">
+            <div id="currentWorld">Mundo: Bosque</div>
+            <div id="worldProgress">Progreso: 0%</div>
+        </div>
+
+        <div id="mainMenu">
+            <h1>🚀 Sky Jumper 🌟</h1>
+            
+            <div class="tabs">
+                <button class="tab active" onclick="showTab('play')">Jugar</button>
+                <button class="tab" onclick="showTab('achievements')">Logros</button>
+                <button class="tab" onclick="showTab('leaderboard')">Ranking</button>
+                <button class="tab" onclick="showTab('missions')">Misiones</button>
+            </div>
+
+            <div id="playTab" class="tab-content active">
+                <h2>Selecciona tu Mundo</h2>
+                <div class="world-selector">
+                    <div class="world-card selected" data-world="forest">
+                        <h3>🌳 Bosque</h3>
+                        <p>El comienzo de la aventura</p>
+                        <small>Desbloqueado</small>
+                    </div>
+                    <div class="world-card locked" data-world="desert">
+                        <h3>🏜️ Desierto</h3>
+                        <p>Arena y calor intenso</p>
+                        <small>Requiere 200m</small>
+                    </div>
+                    <div class="world-card locked" data-world="space">
+                        <h3>🚀 Espacio</h3>
+                        <p>¡Hacia las estrellas!</p>
+                        <small>Requiere 500m</small>
+                    </div>
+                </div>
+                <button class="button" onclick="startGame()">¡Comenzar Aventura!</button>
+                <button class="button secondary" onclick="showInstructions()">Instrucciones</button>
+            </div>
+
+            <div id="achievementsTab" class="tab-content">
+                <h2>🏆 Logros</h2>
+                <div class="achievements-grid" id="achievementsList">
+                    <!-- Los logros se cargan dinámicamente -->
+                </div>
+            </div>
+
+            <div id="leaderboardTab" class="tab-content">
+                <h2>🏅 Tabla de Clasificación</h2>
+                <div class="leaderboard" id="leaderboardList">
+                    <!-- El ranking se carga dinámicamente -->
+                </div>
+                <button class="button secondary" onclick="addToLeaderboard()">Agregar mi Puntuación</button>
+            </div>
+
+            <div id="missionsTab" class="tab-content">
+                <h2>📋 Misiones Diarias</h2>
+                <div class="daily-missions" id="missionsList">
+                    <!-- Las misiones se cargan dinámicamente -->
+                </div>
+                <button class="button secondary" onclick="resetDailyMissions()">Nuevas Misiones</button>
+            </div>
+        </div>
+
+        <div id="instructions">
+            <h2>🚀 Cómo Jugar</h2>
+            <p>¡Ayuda a nuestro héroe a llegar al cielo!</p>
+            <p><strong>PC:</strong> Presiona ESPACIO o clic para saltar</p>
+            <p><strong>Móvil:</strong> Toca la pantalla para saltar</p>
+            <p>A/D o ← → para moverse horizontalmente</p>
+            <p>Evita los obstáculos y salta de plataforma en plataforma</p>
+            <button class="button" onclick="backToMenu()">Volver al Menú</button>
+        </div>
+
+        <div id="gameOver">
+            <h2>🌈 ¡Fin del Vuelo! 🌈</h2>
+            <p>Altura alcanzada: <span id="finalScore">0</span>m</p>
+            <p>Saltos realizados: <span id="finalJumps">0</span></p>
+            <p id="newRecord" style="display:none; color: #FFD700;">🏆 ¡NUEVO RÉCORD! 🏆</p>
+            <div id="newAchievements"></div>
+            <button class="button" onclick="restartGame()">Volar de Nuevo</button>
+            <button class="button secondary" onclick="backToMenu()">Menú Principal</button>
+        </div>
+
+        <div id="mobileControls">
+            <button class="button" onclick="jump()" style="font-size: 24px; padding: 20px 40px;">
+                🚀 SALTAR
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Configuración del canvas
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        // Configuración de mundos
+        const worlds = {
+            forest: {
+                name: 'Bosque',
+                emoji: '🌳',
+                colors: {
+                    sky: ['#87CEEB', '#E0F6FF', '#FFE5B4'],
+                    platform: '#8B4513',
+                    platformTop: '#A0522D'
+                },
+                unlocked: true,
+                requirement: 0
+            },
+            desert: {
+                name: 'Desierto',
+                emoji: '🏜️',
+                colors: {
+                    sky: ['#FFE4B5', '#FFA500', '#FF6347'],
+                    platform: '#D2691E',
+                    platformTop: '#F4A460'
+                },
+                unlocked: false,
+                requirement: 200
+            },
+            space: {
+                name: 'Espacio',
+                emoji: '🚀',
+                colors: {
+                    sky: ['#000428', '#004e92', '#000428'],
+                    platform: '#4B0082',
+                    platformTop: '#9400D3'
+                },
+                unlocked: false,
+                requirement: 500
+            }
+        };
+
+        // Variables del juego
+        let game = {
+            started: false,
+            over: false,
+            score: 0,
+            jumpCount: 0,
+            sessionJumps: 0,
+            highScore: parseInt(localStorage.getItem('skyJumperHighScore')) || 0,
+            totalJumps: parseInt(localStorage.getItem('skyJumperTotalJumps')) || 0,
+            camera: { y: 0 },
+            particles: [],
+            currentWorld: 'forest',
+            startTime: 0
+        };
+
+        // Sistema de logros
+        const achievements = {
+            firstJump: { name: 'Primer Salto', desc: 'Realiza tu primer salto', icon: '🦘', completed: false, condition: () => game.totalJumps >= 1 },
+            jumper: { name: 'Saltarín', desc: 'Realiza 100 saltos', icon: '🏃‍♂️', completed: false, condition: () => game.totalJumps >= 100 },
+            megaJumper: { name: 'Mega Saltarín', desc: 'Realiza 1000 saltos', icon: '🚀', completed: false, condition: () => game.totalJumps >= 1000 },
+            height50: { name: 'Explorador', desc: 'Alcanza 50m de altura', icon: '🧗‍♂️', completed: false, condition: () => game.highScore >= 50 },
+            height200: { name: 'Escalador', desc: 'Alcanza 200m de altura', icon: '🏔️', completed: false, condition: () => game.highScore >= 200 },
+            height500: { name: 'Montañista', desc: 'Alcanza 500m de altura', icon: '🏆', completed: false, condition: () => game.highScore >= 500 },
+            height1000: { name: 'Astronauta', desc: 'Alcanza 1000m de altura', icon: '👨‍🚀', completed: false, condition: () => game.highScore >= 1000 },
+            marathonJumper: { name: 'Maratonista', desc: '50 saltos en una partida', icon: '🏃‍♂️', completed: false, condition: () => game.sessionJumps >= 50 },
+            worldExplorer: { name: 'Explorador de Mundos', desc: 'Desbloquea el Desierto', icon: '🏜️', completed: false, condition: () => worlds.desert.unlocked },
+            spaceExplorer: { name: 'Explorador Espacial', desc: 'Desbloquea el Espacio', icon: '🌌', completed: false, condition: () => worlds.space.unlocked }
+        };
+
+        // Sistema de misiones diarias
+        let dailyMissions = [];
+        
+        // Jugador
+        let player = {
+            x: canvas.width / 2,
+            y: canvas.height - 100,
+            width: 30,
+            height: 30,
+            vx: 0,
+            vy: 0,
+            onGround: false,
+            color: '#FF6B6B'
+        };
+
+        // Plataformas y obstáculos
+        let platforms = [];
+        let obstacles = [];
+        let clouds = [];
+
+        // Física
+        const gravity = 0.8;
+        const jumpPower = -18;
+        const moveSpeed = 5;
+
+        // Cargar datos guardados
+        function loadGameData() {
+            const savedAchievements = JSON.parse(localStorage.getItem('skyJumperAchievements')) || {};
+            Object.keys(achievements).forEach(key => {
+                if (savedAchievements[key]) {
+                    achievements[key].completed = savedAchievements[key].completed;
+                }
+            });
+
+            const savedWorlds = JSON.parse(localStorage.getItem('skyJumperWorlds')) || {};
+            Object.keys(worlds).forEach(key => {
+                if (savedWorlds[key]) {
+                    worlds[key].unlocked = savedWorlds[key].unlocked;
+                }
+            });
+
+            const lastMissionDate = localStorage.getItem('skyJumperLastMissionDate');
+            const today = new Date().toDateString();
+            
+            if (lastMissionDate !== today) {
+                generateDailyMissions();
+                localStorage.setItem('skyJumperLastMissionDate', today);
+            } else {
+                const savedMissions = localStorage.getItem('skyJumperDailyMissions');
+                dailyMissions = savedMissions ? JSON.parse(savedMissions) : [];
+                if (dailyMissions.length === 0) {
+                    generateDailyMissions();
+                }
+            }
+        }
+
+        // Generar misiones diarias
+        function generateDailyMissions() {
+            const missionTemplates = [
+                { desc: 'Realiza {x} saltos', target: [10, 25, 50], type: 'jumps', current: 0 },
+                { desc: 'Alcanza {x}m de altura', target: [20, 50, 100], type: 'height', current: 0 },
+                { desc: 'Juega {x} partidas', target: [3, 5, 10], type: 'games', current: 0 }
+            ];
+
+            dailyMissions = [];
+            for (let i = 0; i < 3; i++) {
+                const template = missionTemplates[Math.floor(Math.random() * missionTemplates.length)];
+                const target = template.target[Math.floor(Math.random() * template.target.length)];
+                
+                dailyMissions.push({
+                    id: `mission_${i}`,
+                    desc: template.desc.replace('{x}', target),
+                    type: template.type,
+                    target: target,
+                    current: 0,
+                    completed: false
+                });
+            }
+            
+            localStorage.setItem('skyJumperDailyMissions', JSON.stringify(dailyMissions));
+        }
+
+        function updateWorldSelector() {
+            const worldCards = document.querySelectorAll('.world-card');
+            worldCards.forEach(card => {
+                const worldKey = card.dataset.world;
+                const world = worlds[worldKey];
+                
+                if (world.unlocked || game.highScore >= world.requirement) {
+                    world.unlocked = true;
+                    card.classList.remove('locked');
+                    card.querySelector('small').textContent = 'Desbloqueado';
+                    
+                    card.onclick = () => {
+                        document.querySelectorAll('.world-card').forEach(c => c.classList.remove('selected'));
+                        card.classList.add('selected');
+                        game.currentWorld = worldKey;
+                    };
+                } else {
+                    card.querySelector('small').textContent = `Requiere ${world.requirement}m`;
+                    card.onclick = null;
+                }
+            });
+            
+            localStorage.setItem('skyJumperWorlds', JSON.stringify(worlds));
+        }
+
+        function showTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            document.querySelector(`[onclick="showTab('${tabName}')"]`).classList.add('active');
+            document.getElementById(`${tabName}Tab`).classList.add('active');
+            
+            if (tabName === 'achievements') updateAchievementsDisplay();
+            if (tabName === 'leaderboard') updateLeaderboard();
+            if (tabName === 'missions') updateMissionsDisplay();
+        }
+
+        function updateAchievementsDisplay() {
+            const container = document.getElementById('achievementsList');
+            container.innerHTML = '';
+            
+            Object.entries(achievements).forEach(([key, achievement]) => {
+                const div = document.createElement('div');
+                div.className = `achievement ${achievement.completed ? 'completed' : ''}`;
+                div.innerHTML = `
+                    <div>${achievement.icon} <strong>${achievement.name}</strong></div>
+                    <div>${achievement.desc}</div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function updateLeaderboard() {
+            const container = document.getElementById('leaderboardList');
+            const leaderboard = JSON.parse(localStorage.getItem('skyJumperLeaderboard')) || [];
+            
+            if (leaderboard.length === 0) {
+                container.innerHTML = '<p>¡Sé el primero en agregar tu puntuación!</p>';
+                return;
+            }
+            
+            container.innerHTML = '';
+            leaderboard.slice(0, 10).forEach((entry, index) => {
+                const div = document.createElement('div');
+                div.className = 'leaderboard-entry';
+                div.innerHTML = `
+                    <span>#${index + 1} ${entry.name}</span>
+                    <span>${entry.score}m</span>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function updateMissionsDisplay() {
+            const container = document.getElementById('missionsList');
+            container.innerHTML = '';
+            
+            if (dailyMissions.length === 0) {
+                container.innerHTML = '<p>No hay misiones disponibles</p>';
+                return;
+            }
+            
+            dailyMissions.forEach(mission => {
+                const div = document.createElement('div');
+                div.className = `mission ${mission.completed ? 'completed' : ''}`;
+                div.innerHTML = `
+                    <span>${mission.desc}</span>
+                    <span>${mission.current}/${mission.target}</span>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function addToLeaderboard() {
+            const name = prompt('Ingresa tu nombre:');
+            if (!name) return;
+            
+            const leaderboard = JSON.parse(localStorage.getItem('skyJumperLeaderboard')) || [];
+            leaderboard.push({ name: name, score: game.highScore });
+            leaderboard.sort((a, b) => b.score - a.score);
+            
+            localStorage.setItem('skyJumperLeaderboard', JSON.stringify(leaderboard));
+            updateLeaderboard();
+        }
+
+        function resetDailyMissions() {
+            generateDailyMissions();
+            updateMissionsDisplay();
+            showNotification('¡Nuevas misiones generadas!');
+        }
+
+        function checkAchievements() {
+            const newAchievements = [];
+            
+            Object.entries(achievements).forEach(([key, achievement]) => {
+                if (!achievement.completed && achievement.condition()) {
+                    achievement.completed = true;
+                    newAchievements.push(achievement);
+                }
+            });
+            
+            if (newAchievements.length > 0) {
+                localStorage.setItem('skyJumperAchievements', JSON.stringify(achievements));
+                return newAchievements;
+            }
+            
+            return [];
+        }
+
+        function updateMissions() {
+            if (dailyMissions.length === 0) return;
+            
+            dailyMissions.forEach(mission => {
+                if (mission.completed) return;
+                
+                switch (mission.type) {
+                    case 'jumps':
+                        mission.current = Math.min(mission.target, game.sessionJumps);
+                        break;
+                    case 'height':
+                        mission.current = Math.min(mission.target, game.score);
+                        break;
+                    case 'games':
+                        // Se actualizará en gameOver
+                        break;
+                }
+                
+                if (mission.current >= mission.target && !mission.completed) {
+                    mission.completed = true;
+                    showNotification(`¡Misión completada: ${mission.desc}!`);
+                }
+            });
+            
+            localStorage.setItem('skyJumperDailyMissions', JSON.stringify(dailyMissions));
+        }
+
+        function showNotification(text) {
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.textContent = text;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.parentNode.removeChild(notification);
+                }
+            }, 3000);
+        }
+
+        function initializeGame() {
+            platforms = [];
+            obstacles = [];
+            clouds = [];
+            
+            // Plataforma inicial
+            platforms.push({
+                x: canvas.width / 2 - 75,
+                y: canvas.height - 50,
+                width: 150,
+                height: 20,
+                type: 'normal'
+            });
+
+            // Generar plataformas hacia arriba
+            for (let i = 1; i < 100; i++) {
+                let platformY = canvas.height - 50 - (i * 120);
+                let platformX = Math.random() * (canvas.width - 120) + 60;
+                
+                platforms.push({
+                    x: platformX,
+                    y: platformY,
+                    width: 100 + Math.random() * 50,
+                    height: 15,
+                    type: Math.random() > 0.8 ? 'spring' : 'normal'
+                });
+
+                if (Math.random() > 0.7 && i > 3) {
+                    obstacles.push({
+                        x: platformX + Math.random() * 60,
+                        y: platformY - 30,
+                        width: 20,
+                        height: 30,
+                        type: 'spike'
+                    });
+                }
+
+                if (Math.random() > 0.6) {
+                    clouds.push({
+                        x: Math.random() * canvas.width,
+                        y: platformY - 60 - Math.random() * 40,
+                        size: 20 + Math.random() * 30,
+                        alpha: 0.3 + Math.random() * 0.4
+                    });
+                }
+            }
+        }
+
+        function startGame() {
+            game.started = true;
+            game.over = false;
+            game.score = 0;
+            game.jumpCount = 0;
+            game.sessionJumps = 0;
+            game.camera.y = 0;
+            game.startTime = Date.now();
+            
+            player.x = canvas.width / 2;
+            player.y = canvas.height - 100;
+            player.vx = 0;
+            player.vy = 0;
+            player.onGround = false;
+
+            initializeGame();
+            
+            document.getElementById('mainMenu').style.display = 'none';
+            document.getElementById('instructions').style.display = 'none';
+            document.getElementById('gameOver').style.display = 'none';
+            
+            const world = worlds[game.currentWorld];
+            document.getElementById('currentWorld').textContent = `${world.emoji} ${world.name}`;
+            
+            gameLoop();
+        }
+
+        function restartGame() {
+            startGame();
+        }
+
+        function showInstructions() {
+            document.getElementById('mainMenu').style.display = 'none';
+            document.getElementById('instructions').style.display = 'block';
+        }
+
+        function backToMenu() {
+            document.getElementById('instructions').style.display = 'none';
+            document.getElementById('gameOver').style.display = 'none';
+            document.getElementById('mainMenu').style.display = 'block';
+            game.started = false;
+            updateWorldSelector();
+        }
+
+        function jump() {
+            if (player.onGround) {
+                player.vy = jumpPower;
+                player.onGround = false;
+                game.jumpCount++;
+                game.sessionJumps++;
+                game.totalJumps++;
+                
+                document.getElementById('jumpCount').textContent = game.jumpCount;
+                localStorage.setItem('skyJumperTotalJumps', game.totalJumps);
+                
+                createParticles(player.x, player.y + player.height, '#FFE5B4');
+                updateMissions();
+            }
+        }
+
+        function createParticles(x, y, color) {
+            for (let i = 0; i < 8; i++) {
